@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>氣味調香師 Perfume Designer</title>
+<style>
+:root{--bg:#faf4f7;--card:#ffffff;--ink:#3d2434;--mut:#94758a;--acc:#a03d72;--acc2:#c98a2d;--line:#ecdbe6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{padding:22px 16px 4px;text-align:center}h1{margin:0;font-size:1.7rem}.sub{color:var(--mut);margin:6px 0 0}
+main{max-width:900px;margin:0 auto;padding:14px 14px 30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+h2{font-size:1.05rem;margin:0 0 10px}h3{font-size:.95rem;margin:14px 0 6px;color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{background:#f7e8f1;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 15px;font-size:.93rem;cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+button:active{transform:scale(.97)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.note-btn{text-align:left;border-radius:12px;padding:9px 11px;background:#fdf7fb}
+.note-btn .nm{font-weight:700}.note-btn .meta{color:var(--mut);font-size:.76rem}
+.note-btn.in{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:#fbeef6}
+input[type=text]{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:1rem;flex:1;min-width:160px}
+input[type=range]{flex:1;min-width:110px;accent-color:var(--acc)}
+.ing{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fdf7fb}
+.ing .nm{min-width:7.5em;font-weight:600}.ing output{min-width:4.2em;text-align:right;font-weight:700;color:var(--acc)}
+.pyr{margin:8px 0}
+.pyr .bar{margin:0 auto;text-align:center;color:#fff;font-size:.85rem;font-weight:700;padding:7px 4px;border-radius:6px;transition:width .25s}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fdf7fb}
+.stat .k{color:var(--mut);font-size:.8rem}.stat .v{font-size:1.12rem;font-weight:700}
+.note{color:var(--mut);font-size:.88rem}.big{font-weight:700}
+.fambar{display:flex;height:18px;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.fambar div{height:100%}
+.legend{font-size:.8rem;color:var(--mut);margin-top:4px}
+.saved{border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;background:#fdf7fb}
+footer{max-width:900px;margin:0 auto;padding:0 16px 34px;color:var(--mut);font-size:.82rem}
+</style>
+</head>
+<body>
+<header>
+<h1>🌸 氣味調香師</h1>
+<p class="sub">Perfume Designer — 從香調庫挑選前調／中調／後調，調配你的專屬香水配方（創意工具）</p>
+</header>
+<main>
+<section class="card">
+<h2>🧪 我的配方</h2>
+<div class="row">
+<input type="text" id="perfumeName" placeholder="為你的香水命名，例如：雨後花園" maxlength="40">
+<button id="randomBtn">🎲 隨機靈感</button>
+<button id="clearBtn">清空</button>
+</div>
+<div class="row" style="margin-top:10px" id="presetRow"></div>
+<div id="recipeList"></div>
+<p class="note">滑桿為相對份量，系統會自動正規化為百分比（總和恆為 100%）。點下方香調庫即可加入／移除。</p>
+</section>
+
+<section class="card">
+<h2>🔺 香調金字塔與分析</h2>
+<div class="pyr" id="pyramid"></div>
+<div class="fambar" id="famBar"></div>
+<div class="legend" id="famLegend"></div>
+<div class="stats" id="stats" style="margin-top:12px"></div>
+<p class="big" id="suggest" style="margin-top:10px"></p>
+<p class="note" id="balanceNote"></p>
+</section>
+
+<section class="card">
+<h2>📚 香調庫（<span id="libCount"></span> 種）</h2>
+<div class="row" id="famFilter"></div>
+<div id="library"></div>
+</section>
+
+<section class="card">
+<h2>💾 已儲存配方</h2>
+<div class="row"><button id="saveBtn">儲存目前配方</button><span class="note" id="saveStatus"></span></div>
+<div id="savedList"></div>
+<p class="note">配方僅儲存在此瀏覽器的 localStorage，不會上傳。</p>
+</section>
+</main>
+<footer>
+<p><strong>免責聲明：</strong>本網站為非營利創意與教育工具，配方、平衡分數、持香與擴散估計皆為簡化模型的趣味近似，<strong>不是真實調香配方，也不是製作或使用建議</strong>。精油與香精成分可能引起過敏或皮膚刺激，部分成分（如柑橘類光敏性、肉桂、丁香等）有使用濃度與安全限制（IFRA 規範）；請勿依本頁比例自行調配塗抹於皮膚。孕婦、兒童與敏感族群使用香氛產品前請諮詢專業人士。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- 香調庫：36 種（前/中/後各 12） ---------- */
+/* intensity 擴散強度 1-10；longevity 持香 1-10（趣味近似） */
+const LAYERS={top:"前調",heart:"中調",base:"後調"};
+const FAMILIES=["柑橘","花香","木質","東方","清新","美食"];
+const FAM_COLORS={"柑橘":"#e8a13a","花香":"#d96ba0","木質":"#8a5a33","東方":"#7a4a9e","清新":"#3d9e8a","美食":"#b5542d"};
+const NOTES=[
+ /* 前調 */
+ {id:"bergamot",name:"佛手柑",layer:"top",family:"柑橘",intensity:7,longevity:3,desc:"明亮微苦的柑橘開場"},
+ {id:"lemon",name:"檸檬",layer:"top",family:"柑橘",intensity:8,longevity:2,desc:"清爽酸香"},
+ {id:"grapefruit",name:"葡萄柚",layer:"top",family:"柑橘",intensity:7,longevity:3,desc:"微苦多汁"},
+ {id:"mandarin",name:"柑橘（橘子）",layer:"top",family:"柑橘",intensity:6,longevity:3,desc:"甜潤果香"},
+ {id:"neroli",name:"橙花",layer:"top",family:"花香",intensity:6,longevity:4,desc:"清透白花"},
+ {id:"lavender",name:"薰衣草",layer:"top",family:"清新",intensity:6,longevity:5,desc:"草本安神"},
+ {id:"mint",name:"薄荷",layer:"top",family:"清新",intensity:8,longevity:2,desc:"涼感提神"},
+ {id:"green-tea",name:"綠茶",layer:"top",family:"清新",intensity:5,longevity:4,desc:"淡雅茶香"},
+ {id:"sea-salt",name:"海鹽",layer:"top",family:"清新",intensity:5,longevity:3,desc:"海洋礦物感"},
+ {id:"pink-pepper",name:"粉紅胡椒",layer:"top",family:"東方",intensity:7,longevity:4,desc:"辛香微甜"},
+ {id:"ginger",name:"生薑",layer:"top",family:"東方",intensity:7,longevity:4,desc:"溫暖辛辣"},
+ {id:"pear",name:"西洋梨",layer:"top",family:"美食",intensity:6,longevity:3,desc:"清甜果香"},
+ /* 中調 */
+ {id:"rose",name:"玫瑰",layer:"heart",family:"花香",intensity:8,longevity:6,desc:"經典浪漫花香"},
+ {id:"jasmine",name:"茉莉",layer:"heart",family:"花香",intensity:8,longevity:6,desc:"濃郁白花"},
+ {id:"peony",name:"牡丹",layer:"heart",family:"花香",intensity:6,longevity:5,desc:"柔粉花瓣"},
+ {id:"iris",name:"鳶尾",layer:"heart",family:"花香",intensity:5,longevity:6,desc:"粉質優雅"},
+ {id:"ylang",name:"依蘭",layer:"heart",family:"花香",intensity:8,longevity:6,desc:"異國甜花"},
+ {id:"violet",name:"紫羅蘭",layer:"heart",family:"花香",intensity:5,longevity:5,desc:"清粉花香"},
+ {id:"fig",name:"無花果",layer:"heart",family:"清新",intensity:6,longevity:5,desc:"綠意奶香"},
+ {id:"cinnamon",name:"肉桂",layer:"heart",family:"東方",intensity:8,longevity:6,desc:"溫暖辛香"},
+ {id:"cardamom",name:"豆蔻",layer:"heart",family:"東方",intensity:6,longevity:5,desc:"清涼香料"},
+ {id:"coffee",name:"咖啡",layer:"heart",family:"美食",intensity:7,longevity:5,desc:"烘焙苦香"},
+ {id:"honey",name:"蜂蜜",layer:"heart",family:"美食",intensity:6,longevity:6,desc:"甜潤蜜香"},
+ {id:"cedar-heart",name:"雪松（中調）",layer:"heart",family:"木質",intensity:6,longevity:6,desc:"乾燥木香"},
+ /* 後調 */
+ {id:"sandalwood",name:"檀香",layer:"base",family:"木質",intensity:6,longevity:9,desc:"奶潤木質"},
+ {id:"vetiver",name:"香根草",layer:"base",family:"木質",intensity:6,longevity:9,desc:"大地根莖"},
+ {id:"patchouli",name:"廣藿香",layer:"base",family:"木質",intensity:8,longevity:10,desc:"深沉泥土香"},
+ {id:"oud",name:"沉香（烏木）",layer:"base",family:"木質",intensity:9,longevity:10,desc:"珍貴深邃"},
+ {id:"amber",name:"琥珀",layer:"base",family:"東方",intensity:7,longevity:9,desc:"溫暖樹脂"},
+ {id:"musk",name:"麝香",layer:"base",family:"東方",intensity:6,longevity:10,desc:"貼膚柔香"},
+ {id:"incense",name:"乳香",layer:"base",family:"東方",intensity:6,longevity:8,desc:"神聖煙燻"},
+ {id:"leather",name:"皮革",layer:"base",family:"東方",intensity:8,longevity:9,desc:"野性皮革"},
+ {id:"vanilla",name:"香草",layer:"base",family:"美食",intensity:7,longevity:9,desc:"甜暖香草莢"},
+ {id:"tonka",name:"零陵香豆",layer:"base",family:"美食",intensity:7,longevity:9,desc:"杏仁甜香"},
+ {id:"cacao",name:"可可",layer:"base",family:"美食",intensity:7,longevity:8,desc:"濃郁巧克力"},
+ {id:"oakmoss",name:"橡木苔",layer:"base",family:"清新",intensity:6,longevity:9,desc:"森林苔蘚"}
+];
+const CLASSIC={top:25,heart:35,base:40}; /* 經典金字塔比例（趣味參考） */
+const PRESETS=[
+ {id:"citrus-fresh",name:"🍋 清新柑橘",perfume:"夏日微風",mix:{bergamot:12,lemon:8,"green-tea":10,fig:15,peony:10,jasmine:10,musk:20,oakmoss:15}},
+ {id:"romantic-floral",name:"🌹 浪漫花香",perfume:"玫瑰庭院",mix:{pear:10,bergamot:5,rose:25,peony:15,jasmine:10,vanilla:20,musk:15}},
+ {id:"deep-woody",name:"🌲 深沉木質",perfume:"午夜森林",mix:{bergamot:10,"pink-pepper":5,iris:10,cinnamon:5,"cedar-heart":15,sandalwood:25,vetiver:15,amber:15}}
+];
+const state={name:"",amounts:{},familyFilter:"全部"};
+function noteDef(id){const n=NOTES.find(x=>x.id===id);if(!n)throw new Error("unknown note "+id);return n;}
+function setAmount(id,v){noteDef(id);v=Math.max(0,Number(v)||0);if(v===0)delete state.amounts[id];else state.amounts[id]=v;}
+function toggleNote(id){noteDef(id);if(state.amounts[id])delete state.amounts[id];else state.amounts[id]=15;}
+function clearRecipe(){state.amounts={};state.name="";}
+function applyPreset(id){
+  const p=PRESETS.find(x=>x.id===id);if(!p)throw new Error("unknown preset "+id);
+  state.amounts=Object.assign({},p.mix);state.name=p.perfume;return p;
+}
+/* 正規化為百分比（總和 100）；空配方回傳 {} */
+function normalize(amounts){
+  amounts=amounts||state.amounts;
+  const ids=Object.keys(amounts).filter(id=>amounts[id]>0);
+  const total=ids.reduce((s,id)=>s+amounts[id],0);
+  const out={};
+  if(total<=0)return out;
+  ids.forEach(id=>out[id]=amounts[id]/total*100);
+  return out;
+}
+function sharesBy(pct,keyFn){
+  const out={};
+  Object.keys(pct).forEach(id=>{const k=keyFn(noteDef(id));out[k]=(out[k]||0)+pct[id];});
+  return out;
+}
+function layerShares(amounts){
+  const s=sharesBy(normalize(amounts),n=>n.layer);
+  return{top:s.top||0,heart:s.heart||0,base:s.base||0};
+}
+function familyShares(amounts){
+  const s=sharesBy(normalize(amounts),n=>n.family),out={};
+  FAMILIES.forEach(f=>out[f]=s[f]||0);return out;
+}
+/*
+ 平衡分數 0-100：
+ - 金字塔分（70%）：與經典 25/35/40 的總偏差越小越高
+ - 和諧分（30%）：香調家族多樣性（2-4 家族最佳）與單一家族不過度主導
+*/
+function balanceScore(amounts){
+  const pct=normalize(amounts);
+  if(!Object.keys(pct).length)return{total:0,pyramid:0,harmony:0};
+  const ls=layerShares(amounts);
+  const dev=Math.abs(ls.top-CLASSIC.top)+Math.abs(ls.heart-CLASSIC.heart)+Math.abs(ls.base-CLASSIC.base);
+  const pyramid=Math.max(0,100-dev); /* dev 最大 200 → 夾至 0 */
+  const fs=familyShares(amounts);
+  const present=FAMILIES.filter(f=>fs[f]>0);
+  const maxFam=Math.max.apply(null,FAMILIES.map(f=>fs[f]));
+  let harmony=100;
+  if(present.length===1)harmony-=35;
+  else if(present.length>4)harmony-=(present.length-4)*10;
+  if(maxFam>70)harmony-=(maxFam-70);
+  harmony=Math.max(0,Math.min(100,harmony));
+  return{total:Math.round(pyramid*0.7+harmony*0.3),pyramid:Math.round(pyramid),harmony:Math.round(harmony)};
+}
+function weighted(amounts,field){
+  const pct=normalize(amounts);let s=0;
+  Object.keys(pct).forEach(id=>s+=noteDef(id)[field]*pct[id]/100);
+  return s;
+}
+/* 持香估計（小時）：加權持香分映射 + 後調占比加成 */
+function longevityHours(amounts){
+  if(!Object.keys(normalize(amounts)).length)return 0;
+  const w=weighted(amounts,"longevity"),base=layerShares(amounts).base;
+  return Math.round((w*0.9+base/100*3)*10)/10;
+}
+function longevityLabel(h){return h<=0?"—":h<3?"短（淡香水級）":h<6?"中等":h<9?"持久":"非常持久（香精級）";}
+/* 擴散（sillage）1-10：加權強度 + 前調爆發加成 */
+function sillage(amounts){
+  if(!Object.keys(normalize(amounts)).length)return 0;
+  const w=weighted(amounts,"intensity"),top=layerShares(amounts).top;
+  return Math.round(Math.min(10,w+top/100*1.5)*10)/10;
+}
+function sillageLabel(s){return s<=0?"—":s<4?"貼身淡香":s<6.5?"適中擴散":s<8.5?"明顯擴散":"強烈擴散（氣場全開）";}
+function suggestion(amounts){
+  const fs=familyShares(amounts);
+  if(!Object.keys(normalize(amounts)).length)return{season:"—",occasion:"—",text:"先加入香調開始調配。"};
+  const light=fs["柑橘"]+fs["清新"],warm=fs["東方"]+fs["美食"]+fs["木質"],floral=fs["花香"];
+  let season,occasion;
+  if(light>=45){season="春夏";occasion="日常／辦公／戶外";}
+  else if(warm>=55){season="秋冬";occasion="夜晚／約會／正式場合";}
+  else if(floral>=40){season="春季";occasion="約會／婚禮／下午茶";}
+  else{season="四季皆宜";occasion="日常多場合";}
+  const dom=FAMILIES.slice().sort((a,b)=>fs[b]-fs[a])[0];
+  return{season:season,occasion:occasion,
+    text:"主導香調家族為「"+dom+"」（"+Math.round(fs[dom])+"%），建議季節："+season+"；場合："+occasion+"。"};
+}
+function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const NAME_A=["雨後","午夜","晨曦","秘境","金色","月光","微風","夢境"];
+const NAME_B=["花園","森林","海岸","庭院","詩篇","絮語","光影","之境"];
+function randomRecipe(seed){
+  const rnd=mulberry32(seed==null?Math.floor(Math.random()*1e9):seed);
+  const pick=(layer,count)=>{
+    const pool=NOTES.filter(n=>n.layer===layer).slice();
+    const out=[];
+    for(let i=0;i<count&&pool.length;i++)out.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
+    return out;
+  };
+  const amounts={};
+  pick("top",2).forEach(n=>amounts[n.id]=8+Math.floor(rnd()*14));
+  pick("heart",2+Math.floor(rnd()*2)).forEach(n=>amounts[n.id]=10+Math.floor(rnd()*16));
+  pick("base",2).forEach(n=>amounts[n.id]=12+Math.floor(rnd()*18));
+  const name=NAME_A[Math.floor(rnd()*NAME_A.length)]+NAME_B[Math.floor(rnd()*NAME_B.length)];
+  state.amounts=amounts;state.name=name;
+  return{name:name,amounts:Object.assign({},amounts)};
+}
+/* ---------- localStorage 儲存 ---------- */
+const LS_KEY="perfumeDesignerRecipesV1";
+function loadSaved(){
+  try{const a=JSON.parse(localStorage.getItem(LS_KEY)||"[]");return Array.isArray(a)?a:[];}
+  catch(e){return[];}
+}
+function saveRecipe(name,amounts){
+  const pct=normalize(amounts);
+  if(!Object.keys(pct).length)throw new Error("empty recipe");
+  const rec={name:(name||"未命名香水").slice(0,40),amounts:Object.assign({},amounts||state.amounts),ts:Date.now()};
+  const arr=loadSaved();arr.unshift(rec);
+  try{localStorage.setItem(LS_KEY,JSON.stringify(arr.slice(0,50)));}catch(e){}
+  return rec;
+}
+function deleteSaved(index){
+  const arr=loadSaved();arr.splice(index,1);
+  try{localStorage.setItem(LS_KEY,JSON.stringify(arr));}catch(e){}
+  return arr;
+}
+function loadRecipe(rec){state.name=rec.name;state.amounts=Object.assign({},rec.amounts);}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+  const pct=normalize(),ls=layerShares(),fs=familyShares();
+  const bal=balanceScore(),lh=longevityHours(),sil=sillage(),sug=suggestion();
+  $("perfumeName").value=state.name;
+  /* 配方清單 */
+  const ids=Object.keys(state.amounts).sort((a,b)=>
+    ["top","heart","base"].indexOf(noteDef(a).layer)-["top","heart","base"].indexOf(noteDef(b).layer));
+  $("recipeList").innerHTML=ids.length?ids.map(id=>{
+    const n=noteDef(id);
+    return '<div class="ing"><span class="nm">'+esc(n.name)+'</span><span class="note">'+LAYERS[n.layer]+"・"+n.family+'</span>'+
+      '<input type="range" min="1" max="60" value="'+state.amounts[id]+'" data-amt="'+id+'" aria-label="'+esc(n.name)+'份量">'+
+      "<output>"+pct[id].toFixed(1)+'%</output><button data-remove="'+id+'" aria-label="移除'+esc(n.name)+'">✕</button></div>';
+  }).join(""):'<p class="note">尚未加入任何香調 — 從下方香調庫點選，或試試預設／隨機靈感。</p>';
+  document.querySelectorAll("[data-amt]").forEach(el=>el.addEventListener("input",e=>{
+    setAmount(e.target.getAttribute("data-amt"),Number(e.target.value));render();
+  }));
+  document.querySelectorAll("[data-remove]").forEach(el=>el.addEventListener("click",e=>{
+    setAmount(e.target.getAttribute("data-remove"),0);render();
+  }));
+  /* 金字塔 */
+  const pyrData=[["top","前調","#e8a13a"],["heart","中調","#d96ba0"],["base","後調","#7a4a9e"]];
+  $("pyramid").innerHTML=pyrData.map(d=>{
+    const w=Math.max(18,ls[d[0]]);
+    return '<div class="bar" style="width:'+w+'%;background:'+d[2]+'">'+d[1]+" "+ls[d[0]].toFixed(0)+"%（經典 "+CLASSIC[d[0]]+"%）</div>";
+  }).join("");
+  /* 家族分佈 */
+  $("famBar").innerHTML=FAMILIES.filter(f=>fs[f]>0).map(f=>
+    '<div style="width:'+fs[f]+'%;background:'+FAM_COLORS[f]+'" title="'+f+'"></div>').join("");
+  $("famLegend").textContent=FAMILIES.filter(f=>fs[f]>0).map(f=>f+" "+fs[f].toFixed(0)+"%").join("　")||"尚無香調";
+  const stat=(k,v)=>'<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+"</div></div>";
+  $("stats").innerHTML=
+    stat("平衡分數",bal.total+" / 100")+
+    stat("持香估計（近似）",lh?lh+" 小時":"—")+
+    stat("持香等級",longevityLabel(lh))+
+    stat("擴散 sillage",sil?sil+" / 10":"—")+
+    stat("擴散等級",sillageLabel(sil))+
+    stat("建議季節",sug.season)+
+    stat("建議場合",sug.occasion)+
+    stat("香調數量",ids.length+" 種");
+  $("suggest").textContent=state.name?("「"+state.name+"」— "+sug.text):sug.text;
+  $("balanceNote").textContent=ids.length?
+    "平衡分數 = 金字塔比例（與經典前25/中35/後40 的接近程度，權重70%，目前 "+bal.pyramid+" 分）＋ 家族和諧（多樣性與主導程度，權重30%，目前 "+bal.harmony+" 分）。皆為趣味近似。":"";
+  /* 香調庫高亮 */
+  document.querySelectorAll("[data-note]").forEach(b=>
+    b.classList.toggle("in",!!state.amounts[b.getAttribute("data-note")]));
+  renderSaved();
+}
+function renderSaved(){
+  const arr=loadSaved();
+  $("savedList").innerHTML=arr.length?arr.map((r,i)=>{
+    const names=Object.keys(r.amounts).map(id=>{try{return noteDef(id).name;}catch(e){return id;}}).join("、");
+    return '<div class="saved"><strong>'+esc(r.name)+'</strong> <span class="note">'+esc(names)+'</span> '+
+      '<button data-load="'+i+'">載入</button> <button data-del="'+i+'">刪除</button></div>';
+  }).join(""):'<p class="note">尚無儲存的配方。</p>';
+  document.querySelectorAll("[data-load]").forEach(b=>b.addEventListener("click",()=>{
+    const rec=loadSaved()[Number(b.getAttribute("data-load"))];
+    if(rec){loadRecipe(rec);render();}
+  }));
+  document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{
+    deleteSaved(Number(b.getAttribute("data-del")));render();
+  }));
+}
+function buildLibrary(){
+  $("libCount").textContent=NOTES.length;
+  const ff=$("famFilter");
+  ["全部"].concat(FAMILIES).forEach(f=>{
+    const b=document.createElement("button");b.textContent=f;b.setAttribute("data-fam",f);
+    if(f==="全部")b.classList.add("on");
+    b.addEventListener("click",()=>{
+      state.familyFilter=f;
+      document.querySelectorAll("[data-fam]").forEach(x=>x.classList.toggle("on",x.getAttribute("data-fam")===f));
+      buildLibraryGrid();
+    });
+    ff.appendChild(b);
+  });
+  buildLibraryGrid();
+}
+function buildLibraryGrid(){
+  const lib=$("library");lib.innerHTML="";
+  ["top","heart","base"].forEach(layer=>{
+    const list=NOTES.filter(n=>n.layer===layer&&(state.familyFilter==="全部"||n.family===state.familyFilter));
+    if(!list.length)return;
+    const h=document.createElement("h3");
+    h.textContent=LAYERS[layer]+(layer==="top"?"（開場第一印象，揮發快）":layer==="heart"?"（香水核心）":"（定香與餘韻，持香關鍵）");
+    lib.appendChild(h);
+    const g=document.createElement("div");g.className="grid";
+    list.forEach(n=>{
+      const b=document.createElement("button");b.className="note-btn";b.setAttribute("data-note",n.id);
+      b.innerHTML='<span class="nm">'+esc(n.name)+'</span><br><span class="meta">'+n.family+"・"+esc(n.desc)+"</span>";
+      b.addEventListener("click",()=>{toggleNote(n.id);render();});
+      g.appendChild(b);
+    });
+    lib.appendChild(g);
+  });
+}
+function buildUI(){
+  const pr=$("presetRow");
+  PRESETS.forEach(p=>{
+    const b=document.createElement("button");b.textContent=p.name;b.setAttribute("data-preset",p.id);
+    b.addEventListener("click",()=>{applyPreset(p.id);render();});
+    pr.appendChild(b);
+  });
+  $("perfumeName").addEventListener("input",e=>{state.name=e.target.value;render();});
+  $("randomBtn").addEventListener("click",()=>{randomRecipe();render();});
+  $("clearBtn").addEventListener("click",()=>{clearRecipe();render();});
+  $("saveBtn").addEventListener("click",()=>{
+    try{
+      const rec=saveRecipe(state.name||"未命名香水");
+      $("saveStatus").textContent="已儲存「"+rec.name+"」";
+    }catch(e){$("saveStatus").textContent="請先加入香調再儲存。";}
+    render();
+  });
+  buildLibrary();
+  applyPreset("citrus-fresh");
+  render();
+}
+buildUI();
+window.__app={NOTES,LAYERS,FAMILIES,CLASSIC,PRESETS,state,noteDef,setAmount,toggleNote,clearRecipe,
+  applyPreset,normalize,layerShares,familyShares,balanceScore,longevityHours,longevityLabel,
+  sillage,sillageLabel,suggestion,randomRecipe,loadSaved,saveRecipe,deleteSaved,loadRecipe,render};
+</script>
+</body>
+</html>
